@@ -28,8 +28,9 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Shrinking cuts the APK from tens of MB to about 3 MB, but the AI library relies on reflection.
+            // Turn it on once the shrunk app has been checked on a real phone.
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
