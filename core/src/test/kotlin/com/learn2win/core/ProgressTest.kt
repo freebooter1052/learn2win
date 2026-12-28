@@ -4,8 +4,8 @@ import java.io.File
 import kotlin.test.*
 
 class ProgressTest {
-    private fun solved(id: String, at: Long, mode: Mode = Mode.GUIDED, hints: Int = 0) = Attempt(id, at, mode, true, 0, hints)
-    private fun failed(id: String, at: Long, mode: Mode = Mode.GUIDED) = Attempt(id, at, mode, false, 1, 0, mistakes = listOf(LoggedMistake("Left out the hit time", MistakeKind.MISSED_STEP)))
+    private fun solved(id: String, at: Long, mode: Mode = Mode.GUIDED, hints: Int = 0) = Attempt(id, 1, at, mode, true, 0, hints)
+    private fun failed(id: String, at: Long, mode: Mode = Mode.GUIDED) = Attempt(id, 1, at, mode, false, 1, 0, mistakes = listOf(LoggedMistake("Left out the hit time", MistakeKind.MISSED_STEP)))
 
     @Test fun helpEarnsLessThanSolvingAlone() {
         fun m(a: Attempt) = Progress(listOf(a), 1).state("amat").mastery
@@ -50,14 +50,30 @@ class ProgressTest {
     }
 
     @Test fun sessionRules() {
-        val right = Skills["amat"]!!.problem(7).answer.display()
-        val guided = Session("amat", 7, Mode.GUIDED)
+        val problem = Library()["amat"]!!.problem(7); val right = problem.answer.display()
+        val guided = Session(problem, Mode.GUIDED)
         val done = guided.submit("99999").hint().submit("oops!").submit(right)
-        assertEquals(Attempt("amat", 5, Mode.GUIDED, true, 1, 1, false, done.mistakes), done.toAttempt(5))
+        assertEquals(Attempt("amat", 7, 5, Mode.GUIDED, true, 1, 1, false, done.mistakes), done.toAttempt(5))
         val solo = guided.copy(mode = Mode.SOLO)
         assertEquals(0, solo.hint().hintsUsed)
         assertNull(solo.submit("").outcome, "an unreadable answer must not use up the only try")
         assertEquals(Session.Outcome.NOT_SOLVED, solo.submit("99999").submit(right).outcome)
+    }
+
+    @Test fun ownTopicsJoinInAndAvoidRepeats() {
+        val p = Library()["amat"]!!.problem(1)
+        val empty = StudyTopic("t1", "Networks", "Subnets", "", "", "", emptyList(), "", "notes.pdf")
+        val full = empty.plus(listOf(p, p)).plus(listOf(p))
+        assertEquals(listOf(0L, 1L, 2L), full.problems.map { it.seed })
+        assertTrue(Progress(emptyList(), 0, Library(listOf(empty))).next().skill.id != "t1", "a topic without problems can't be recommended")
+        val library = Library(listOf(full))
+        assertEquals("t1", Progress(emptyList(), 0, library).next().skill.id)
+        val log = mutableListOf<Attempt>()
+        repeat(4) { log += library.start("t1", Mode.GUIDED, false, log).giveUp().toAttempt(it.toLong()) }
+        assertEquals(listOf(0L, 1L, 2L, 0L), log.map { it.seed })
+        assertEquals(0, full.unseen(log))
+        val back = kotlinx.serialization.json.Json.let { it.decodeFromString<StudyTopic>(it.encodeToString(full)) }
+        assertEquals(full, back)
     }
 
     @Test fun logSurvivesATruncatedLine() {

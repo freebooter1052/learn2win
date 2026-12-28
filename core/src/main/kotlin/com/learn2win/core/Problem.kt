@@ -1,5 +1,7 @@
 package com.learn2win.core
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.abs
@@ -13,16 +15,22 @@ enum class MistakeKind(val title: String) {
     CALCULATION("Calculation or unrecognised slip"),
 }
 
+@Serializable
 data class Mistake(val label: String, val kind: MistakeKind, val feedback: String)
 
+@Serializable
 sealed interface Answer {
+    @Serializable @SerialName("number")
     data class Number(val value: Double, val unit: String, val known: List<Pair<Double, Mistake>>) : Answer
     /** Each wrong option carries the mistake that leads to it; the correct one carries null. */
+    @Serializable @SerialName("choice")
     data class Choice(val options: List<Pair<String, Mistake?>>) : Answer
     /** A set of attribute letters, such as a closure. [given] is the set the closure starts from. */
+    @Serializable @SerialName("letters")
     data class Letters(val value: Set<Char>, val given: Set<Char>) : Answer
 }
 
+@Serializable
 data class Problem(
     val skillId: String,
     val seed: Long,

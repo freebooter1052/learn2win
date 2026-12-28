@@ -29,7 +29,7 @@ data class SkillState(
 
     /** Bayesian knowledge tracing, with help counted as partial evidence instead of a pass or a fail. */
     fun after(a: Attempt): SkillState {
-        val guess = if (skill.problem(0).answer is Answer.Choice) 0.25 else 0.08
+        val guess = if (skill.isChoice(a.seed)) 0.25 else 0.08
         val ifRight = mastery * (1 - SLIP) / (mastery * (1 - SLIP) + (1 - mastery) * guess)
         val ifWrong = mastery * SLIP / (mastery * SLIP + (1 - mastery) * (1 - guess))
         val credit = if (!a.solved) 0.0 else (1 - 0.3 * a.hintsUsed - 0.25 * a.wrongTries).coerceAtLeast(0.1)
@@ -66,16 +66,16 @@ data class Recommendation(val skill: Skill, val mode: Mode, val review: Boolean,
 data class RecurringMistake(val skill: Skill, val label: String, val count: Int)
 
 /** Everything the app shows about the student, computed by replaying the attempt log. */
-class Progress(private val log: List<Attempt>, private val now: Long) {
+class Progress(private val log: List<Attempt>, private val now: Long, library: Library = Library()) {
     val skills: List<SkillState> = run {
-        val states = Skills.all.associateTo(linkedMapOf()) { it.id to SkillState(it) }
+        val states = library.skills.associateTo(linkedMapOf()) { it.id to SkillState(it) }
         for (a in log) states.computeIfPresent(a.skillId) { _, s -> s.after(a) }
         states.values.toList()
     }
 
     fun state(skillId: String) = skills.first { it.skill.id == skillId }
 
-    val due = skills.filter { it.dueAt != null && it.dueAt <= now }.sortedBy { it.dueAt }
+    val due = skills.filter { it.skill.ready && it.dueAt != null && it.dueAt <= now }.sortedBy { it.dueAt }
 
     /** Started but not yet solved alone, weakest first. */
     val weak = skills.filter { it.level == Level.LEARNING || it.level == Level.NEARLY }.sortedBy { it.mastery }
@@ -83,16 +83,18 @@ class Progress(private val log: List<Attempt>, private val now: Long) {
     fun next(): Recommendation {
         due.firstOrNull()?.let { return Recommendation(it.skill, Mode.SOLO, true, "Time to check you still remember this.") }
         val last = log.lastOrNull()?.skillId
-        val fresh = skills.filter { it.level == Level.NEW }
-        val target = weak.firstOrNull { it.skill.id != last } ?: weak.firstOrNull()
-        if (fresh.isNotEmpty() && (weak.size < 3 || target == null)) {
+        val fresh = skills.filter { it.level == Level.NEW && it.skill.ready }
+        val open = weak.filter { it.skill.ready }
+        val target = open.firstOrNull { it.skill.id != last } ?: open.firstOrNull()
+        if (fresh.isNotEmpty() && (open.size < 3 || target == null)) {
             // Visit subjects in turn, so weak areas show up early.
             val tried = skills.filter { it.attempts > 0 }.groupingBy { it.skill.subject }.eachCount()
-            val pick = fresh.minBy { tried[it.skill.subject] ?: 0 }
+            // The student's own material comes first within a tie.
+            val pick = fresh.minWith(compareBy({ tried[it.skill.subject] ?: 0 }, { it.skill !is StudyTopic }))
             return Recommendation(pick.skill, Mode.GUIDED, false, "You haven't tried this one yet.")
         }
         if (target != null) return forSkill(target.skill.id)
-        val soonest = skills.minBy { it.dueAt ?: Long.MAX_VALUE }
+        val soonest = skills.filter { it.skill.ready }.minBy { it.dueAt ?: Long.MAX_VALUE }
         return Recommendation(soonest.skill, Mode.SOLO, false, "Nothing is due. This keeps you sharp.")
     }
 
@@ -112,7 +114,7 @@ class Progress(private val log: List<Attempt>, private val now: Long) {
     val recurringMistakes: List<RecurringMistake> = log.filter { it.at >= now - 30 * DAY }
         .flatMap { a -> a.mistakes.filter { it.kind != MistakeKind.CALCULATION }.map { a.skillId to it.label } }
         .groupingBy { it }.eachCount().filter { it.value >= 2 }
-        .mapNotNull { (key, n) -> Skills[key.first]?.let { RecurringMistake(it, key.second, n) } }
+        .mapNotNull { (key, n) -> library[key.first]?.let { RecurringMistake(it, key.second, n) } }
         .sortedByDescending { it.count }
 
     val mistakeKinds: List<Pair<MistakeKind, Int>> = log.flatMap { it.mistakes }.groupingBy { it.kind }.eachCount().toList().sortedByDescending { it.second }

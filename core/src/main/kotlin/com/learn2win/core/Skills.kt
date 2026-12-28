@@ -4,20 +4,22 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** One thing a student can be good or bad at. Every seed gives a fresh problem with a computed answer. */
-class Skill(
-    val id: String,
-    val subject: String,
-    val title: String,
-    /** The idea in a few plain sentences, readable before or during guided practice. */
-    val idea: String,
-    /** The method as it would be laid out in an exam. */
-    val method: List<String>,
+/** A built-in skill. Every seed gives a fresh problem whose answer is computed, never guessed. */
+class BuiltInSkill(
+    override val id: String,
+    override val subject: String,
+    override val title: String,
+    override val idea: String,
+    override val method: List<String>,
     private val make: (Random) -> Draft,
-) {
-    fun problem(seed: Long): Problem = make(Random(seed)).let {
+) : Skill {
+    private val choice by lazy { problem(0).answer is Answer.Choice }
+    override val ready get() = true
+    override fun problem(seed: Long): Problem = make(Random(seed)).let {
         Problem(id, seed, it.prompt, it.data, it.tabular, it.answer, it.hints, it.solution)
     }
+    override fun isChoice(seed: Long) = choice
+    override fun nextSeed(used: List<Long>) = Random.nextLong(1, Long.MAX_VALUE)
 }
 
 class Draft(
@@ -51,7 +53,7 @@ object Skills {
     const val DSA = "Data Structures & Algorithms"
     const val ML = "Machine Learning"
 
-    private val amat = Skill(
+    private val amat = BuiltInSkill(
         "amat", COA, "Average memory access time",
         "Every access pays the hit time, because the cache is always checked first. Only the misses pay the extra trip to memory.",
         listOf("Write down hit time, miss rate and miss penalty.", "Turn the miss rate into a decimal.", "AMAT = hit time + miss rate × miss penalty."),
@@ -72,7 +74,7 @@ object Skills {
         )
     }
 
-    private val amatTwoLevel = Skill(
+    private val amatTwoLevel = BuiltInSkill(
         "amat-two-level", COA, "AMAT with two cache levels",
         "The L1 miss penalty is itself an average access time: the time to get the data from L2, including L2's own misses.",
         listOf("Find the L1 miss penalty = L2 hit time + L2 local miss rate × memory time.", "AMAT = L1 hit time + L1 miss rate × that penalty."),
@@ -94,7 +96,7 @@ object Skills {
         )
     }
 
-    private val cacheBits = Skill(
+    private val cacheBits = BuiltInSkill(
         "cache-address-bits", COA, "Tag, index and offset bits",
         "An address is split into three parts: the offset picks a byte in the block, the index picks a set, and the tag is whatever is left.",
         listOf("Offset bits = log₂(block size).", "Sets = cache size ÷ (block size × ways).", "Index bits = log₂(sets).", "Tag bits = address bits − index − offset."),
@@ -123,7 +125,7 @@ object Skills {
 
     private fun List<Fd>.rows() = map { listOf(it.toString()) }
 
-    private val attributeClosure = Skill(
+    private val attributeClosure = BuiltInSkill(
         "attribute-closure", DBMS, "Attribute closure",
         "The closure of a set is everything you can work out from it. Start with the set itself, and keep adding right-hand sides whose whole left side you already have.",
         listOf("Start with the given attributes.", "Scan the dependencies. If a left side is fully inside your set, add its right side.", "Repeat until a full scan adds nothing."),
@@ -153,7 +155,7 @@ object Skills {
         )
     }
 
-    private val candidateKey = Skill(
+    private val candidateKey = BuiltInSkill(
         "candidate-keys", DBMS, "Candidate keys",
         "A candidate key determines every attribute, and stops doing so if you remove any attribute from it. The first half makes it a superkey; the second makes it minimal.",
         listOf("Attributes that never appear on a right side must be in every key.", "Compute the closure of your set. It must be the whole relation.", "Remove each attribute in turn to check that none is spare."),
@@ -187,7 +189,7 @@ object Skills {
         )
     }
 
-    private val normalForm = Skill(
+    private val normalForm = BuiltInSkill(
         "normal-forms", DBMS, "Highest normal form",
         "Each normal form bans one more kind of bad dependency. 2NF bans part of a key deciding a non-key attribute. 3NF bans non-keys deciding non-key attributes. BCNF bans any determinant that isn't a superkey.",
         listOf("Find all candidate keys, and mark the attributes that appear in any of them as prime.", "2NF: no part of a key determines a non-prime attribute.", "3NF: for each X → A, X is a superkey or A is prime.", "BCNF: for each X → A, X is a superkey."),
@@ -224,7 +226,7 @@ object Skills {
         )
     }
 
-    private val scheduling = Skill(
+    private val scheduling = BuiltInSkill(
         "cpu-scheduling", OS, "CPU scheduling waiting time",
         "Waiting time is the time a process spends ready but not running. Once you have the Gantt chart, everything else is subtraction.",
         listOf("Draw the Gantt chart.", "Turnaround = completion − arrival.", "Waiting = turnaround − burst.", "Average over all processes."),
@@ -261,7 +263,7 @@ object Skills {
         )
     }
 
-    private val tlb = Skill(
+    private val tlb = BuiltInSkill(
         "tlb-access-time", OS, "Effective access time with a TLB",
         "With a TLB hit you go to memory once, for the data. With a miss you go twice: once for the page table, once for the data. The TLB is checked either way.",
         listOf("Hit time = TLB + memory.", "Miss time = TLB + 2 × memory.", "Weight each by how often it happens, and add."),
@@ -282,7 +284,7 @@ object Skills {
         )
     }
 
-    private val pageReplacement = Skill(
+    private val pageReplacement = BuiltInSkill(
         "page-replacement", OS, "Page replacement faults",
         "FIFO evicts the page that was loaded longest ago. LRU evicts the page that was used longest ago. The difference shows up when an old page is used again.",
         listOf("Draw one column for each reference.", "If the page is in a frame, it is a hit.", "If not, count a fault and evict by the rule.", "Count the first loads too."),
@@ -319,7 +321,7 @@ object Skills {
         )
     }
 
-    private val avl = Skill(
+    private val avl = BuiltInSkill(
         "avl-rotations", DSA, "AVL rotations after insertion",
         "After an insertion, find the lowest node that has become unbalanced. The first two steps from it towards the new key name the case.",
         listOf("Insert as in a normal search tree.", "Walk up from the new key to the first node with balance +2 or −2.", "Read the two steps down from there: LL, RR, LR or RL.", "Straight paths need one rotation, bent paths need two."),
@@ -356,7 +358,7 @@ object Skills {
         )
     }
 
-    private val knapsackSkill = Skill(
+    private val knapsackSkill = BuiltInSkill(
         "knapsack", DSA, "0/1 knapsack",
         "Each item is taken whole or not at all, so the best ratio first can waste space. Dynamic programming compares taking and leaving each item at every capacity.",
         listOf("Let V(i, c) be the best value using the first i items with capacity c.", "V(i, c) = max(V(i−1, c), value + V(i−1, c − weight)).", "Skip the second choice when the item doesn't fit.", "The answer is V(n, capacity)."),
@@ -384,7 +386,7 @@ object Skills {
         )
     }
 
-    private val shortestPath = Skill(
+    private val shortestPath = BuiltInSkill(
         "dijkstra", DSA, "Dijkstra's shortest path",
         "Dijkstra always finalises the closest unfinished vertex. A longer-looking route can win, because distances are updated whenever a cheaper way in is found.",
         listOf("Set the source to 0 and everything else to infinity.", "Finalise the unvisited vertex with the smallest distance.", "Update its neighbours if going through it is cheaper.", "Repeat until the target is finalised."),
@@ -424,7 +426,7 @@ object Skills {
         )
     }
 
-    private val svm = Skill(
+    private val svm = BuiltInSkill(
         "svm-margin", ML, "SVM margin and distance",
         "The weight vector w points across the boundary, and its length sets the scale. A longer w means a narrower margin. Any distance to the boundary is divided by the length of w.",
         listOf("Find ‖w‖ = √(w₁² + w₂²).", "Margin width = 2 ÷ ‖w‖.", "Distance from a point = |w·x + b| ÷ ‖w‖."),
@@ -462,7 +464,7 @@ object Skills {
         }
     }
 
-    private val bayes = Skill(
+    private val bayes = BuiltInSkill(
         "bayes-posterior", ML, "Bayes' theorem",
         "A positive result can come from a true case or a false alarm. The posterior is the true cases' share of all the positives, so a rare condition can stay unlikely even after a positive test.",
         listOf("True positives = prior × sensitivity.", "False positives = (1 − prior) × false positive rate.", "Posterior = true positives ÷ (true + false positives)."),
@@ -485,7 +487,7 @@ object Skills {
         )
     }
 
-    private val kMeans = Skill(
+    private val kMeans = BuiltInSkill(
         "k-means-step", ML, "One step of k-means",
         "Each round does two things: every point joins its nearest centroid, then each centroid moves to the mean of the points that joined it.",
         listOf("Find each point's distance to both centroids.", "Assign it to the nearer one.", "New centroid = mean of its assigned points only."),
@@ -519,6 +521,4 @@ object Skills {
         avl, knapsackSkill, shortestPath,
         svm, bayes, kMeans,
     )
-    private val byId = all.associateBy { it.id }
-    operator fun get(id: String): Skill? = byId[id]
 }
