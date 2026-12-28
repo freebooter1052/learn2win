@@ -26,7 +26,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** Everything the app keeps, all of it on the phone. */
-class Storage(private val context: Context) {
+class Storage(private val context: Context, private val secretKey: () -> SecretKey = ::phoneKey) {
     private val json = Json { ignoreUnknownKeys = true }
     private val attemptsFile = File(context.filesDir, "attempts.jsonl")
     private val topicsFile = AtomicFile(File(context.filesDir, "topics.json"))
@@ -62,15 +62,6 @@ class Storage(private val context: Context) {
             val cipher = Cipher.getInstance(AES).apply { init(Cipher.ENCRYPT_MODE, secretKey()) }
             secrets.edit().putString("api_key", Base64.encodeToString(cipher.iv + cipher.doFinal(value.toByteArray()), Base64.NO_WRAP)).apply()
         }
-
-    private fun secretKey(): SecretKey {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey("api_key", null) as? SecretKey)?.let { return it }
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
-            init(KeyGenParameterSpec.Builder("api_key", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
-        }.generateKey()
-    }
 
     fun exportAttempts(to: Uri) {
         context.contentResolver.openOutputStream(to)?.use { out -> if (attemptsFile.exists()) attemptsFile.inputStream().use { it.copyTo(out) } }
@@ -122,4 +113,14 @@ class Storage(private val context: Context) {
         const val IV = 12
         const val MAX_FILE = 20 * 1024 * 1024
     }
+}
+
+/** A key made and held by the phone's keystore. The app can use it but can't read it. */
+private fun phoneKey(): SecretKey {
+    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    (store.getKey("api_key", null) as? SecretKey)?.let { return it }
+    return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+        init(KeyGenParameterSpec.Builder("api_key", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
+    }.generateKey()
 }

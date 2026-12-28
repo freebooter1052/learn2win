@@ -85,7 +85,7 @@ fun PracticeScreen(session: Session, state: UiState, model: AppViewModel) {
         if (session.outcome == null) {
             AnswerInput(problem.answer, answer, numbersOnly = skill !is StudyTopic) { answer = it }
             if (state.hasKey) OutlinedTextField(working, { working = it }, Modifier.fillMaxWidth(), label = { Text("Your working (optional)") }, minLines = 2,
-                supportingText = { Text("If the answer is wrong, the AI finds the step that went wrong.") })
+                supportingText = { Text("If the answer is wrong, the AI looks for the step that likely went wrong.") })
             session.feedback?.let { Feedback(it, session, state.checkingAnswer) }
             Button({ focus.clearFocus(); model.submit(answer, working) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = answer.isNotBlank() && !state.checkingAnswer) { Text("Check answer", style = type.titleMedium) }
 
@@ -136,7 +136,7 @@ private fun Feedback(text: String, session: Session, checking: Boolean) = Surfac
     Column(Modifier.padding(16.dp), Arrangement.spacedBy(6.dp)) {
         val last = session.mistakes.lastOrNull()
         if (last != null) Text(last.label, style = type.titleMedium)
-        last?.wrongStep?.let { Text("Check this step: $it", style = type.bodyMedium, fontWeight = FontWeight.Medium) }
+        last?.wrongStep?.let { Text("Likely where it went wrong: $it", style = type.bodyMedium, fontWeight = FontWeight.Medium) }
         Text(text, style = type.bodyMedium)
         if (checking) Text("Looking for the step that went wrong…", style = type.bodySmall)
     }
@@ -180,8 +180,8 @@ private fun AnswerInput(answer: Answer, value: String, numbersOnly: Boolean, onC
             ) { RadioButton(selected, null); Text(text, style = type.bodyLarge) }
         }
     }
-    is Answer.Number -> OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text("Your answer") }, singleLine = true,
-        suffix = { Text(answer.unit) }, keyboardOptions = KeyboardOptions(keyboardType = if (numbersOnly) KeyboardType.Decimal else KeyboardType.Text))
+    is Answer.Number -> OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(if (answer.unit.isEmpty()) "Your answer" else "Your answer (${answer.unit})") }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = if (numbersOnly) KeyboardType.Decimal else KeyboardType.Text))
     is Answer.Letters -> OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text("Your answer") }, placeholder = { Text("Attribute letters, in any order") }, singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false))
 }

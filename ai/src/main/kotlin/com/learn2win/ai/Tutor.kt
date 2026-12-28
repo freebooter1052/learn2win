@@ -57,7 +57,7 @@ class Tutor(private val model: Model, private val random: Random = Random.Defaul
         val name = when (material) { is Material.Pdf -> material.name; is Material.Image -> material.name; else -> "Your topic" }
         return reply.skills.filter { it.title.isNotBlank() }.map {
             StudyTopic(UUID.randomUUID().toString(), subject.trim(), it.title.trim(), it.idea, it.technical, it.examAnswer, it.method, it.notes,
-                if (it.pages.isBlank()) name else "$name, ${it.pages}")
+                if (material == null || it.pages.isBlank()) name else "$name, ${it.pages}")
         }
     }
 

@@ -81,7 +81,7 @@ private fun gradeNumber(answer: Answer.Number, input: String): Grade {
     val near = abs(given - answer.value) <= 0.03 * abs(answer.value)
     return Grade.Wrong(
         Mistake(
-            "Calculation slip", MistakeKind.CALCULATION,
+            if (near) "Calculation slip" else "Not the right answer", MistakeKind.CALCULATION,
             if (near) "Very close. The method looks right, so recheck the arithmetic and rounding."
             else "This doesn't match a mistake I recognise. Write out your first step and check it against the question.",
         )

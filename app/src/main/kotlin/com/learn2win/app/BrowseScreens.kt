@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.learn2win.core.DAY
 import com.learn2win.core.Level
@@ -66,7 +67,7 @@ fun HomeScreen(state: UiState, model: AppViewModel) = Page {
             Text(next.skill.title, style = type.titleLarge)
             Text(next.reason, style = type.bodyMedium)
             Button({ model.start(next) }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp)) {
-                Text(if (next.mode == Mode.SOLO) "Solve one without help" else "Try a problem", style = type.titleMedium)
+                Text(if (next.mode == Mode.SOLO) "Solve one without help" else "Try a problem", style = type.titleMedium, textAlign = TextAlign.Center)
             }
         }
     }

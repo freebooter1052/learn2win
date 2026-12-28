@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -33,10 +34,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private val tabs = listOf(Triple(Screen.Home, "Practise", "✎"), Triple(Screen.Topics, "Topics", "☰"), Triple(Screen.Results, "Progress", "◔"))
+private val tabs = listOf(Triple(Screen.Home, "Practise", R.drawable.ic_practise), Triple(Screen.Topics, "Topics", R.drawable.ic_topics), Triple(Screen.Results, "Progress", R.drawable.ic_progress))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +62,7 @@ fun AppScreen(model: AppViewModel) {
                 state.busy?.let { Working(it) }
                 if (tabs.any { it.first == screen }) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     tabs.forEach { (to, label, icon) ->
-                        NavigationBarItem(selected = screen == to, onClick = { model.open(to) }, icon = { Text(icon, style = MaterialTheme.typography.titleLarge) }, label = { Text(label) })
+                        NavigationBarItem(selected = screen == to, onClick = { model.open(to) }, icon = { Icon(painterResource(icon), null) }, label = { Text(label) })
                     }
                 }
             }

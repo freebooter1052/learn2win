@@ -79,7 +79,7 @@ object Skills {
         "The L1 miss penalty is itself an average access time: the time to get the data from L2, including L2's own misses.",
         listOf("Find the L1 miss penalty = L2 hit time + L2 local miss rate × memory time.", "AMAT = L1 hit time + L1 miss rate × that penalty."),
     ) { r ->
-        val h1 = r.nextInt(1, 4); val m1 = r.nextInt(1, 5) * 5; val h2 = r.nextInt(4, 13) * 2
+        val h1 = r.nextInt(2, 5); val m1 = r.nextInt(1, 5) * 5; val h2 = r.nextInt(4, 13) * 2
         val m2 = r.nextInt(2, 9) * 5; val mem = r.nextInt(5, 21) * 20
         val a = m1 / 100.0; val b = m2 / 100.0; val penalty = h2 + b * mem
         Draft(
@@ -105,7 +105,7 @@ object Skills {
         val blocks = kb * 1024 / block; val sets = blocks / ways
         val offset = log2(block); val index = log2(sets); val tag = 32 - index - offset
         Draft(
-            "A $kb KB, $ways-way set-associative cache uses $block-byte blocks and 32-bit byte addresses. How many tag bits does each block need?",
+            "A $ways-way set-associative cache holds $kb KB of data and uses $block-byte blocks and 32-bit byte addresses. How many tag bits does each block need?",
             number(tag.toDouble(), "bits",
                 (32 - log2(blocks) - offset).toDouble() to missed("Ignored associativity", "You indexed by block. In a $ways-way cache each set holds $ways blocks, so there are fewer sets."),
                 (32 - index).toDouble() to missed("Forgot the offset bits", "The byte offset inside the block isn't part of the tag."),
